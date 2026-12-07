@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ '템플릿 수정' if tpl else '새 템플릿' }}{% endblock %}
+{% macro item_row(it) -%}
+<tr>
+  <td><select class="form-select form-select-sm" name="item_phase">{% for p in PHASE_NAMES %}<option {% if it.phase == p %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></td>
+  <td><input class="form-control form-control-sm" name="item_title" value="{{ it.title or '' }}" placeholder="업무명"></td>
+  <td><select class="form-select form-select-sm" name="item_owner">{% for r in OWNER_ROLES %}<option {% if it.owner_role == r %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></td>
+  <td><input type="number" class="form-control form-control-sm text-end" name="item_offset" value="{{ it.start_offset if it.start_offset is not none else 1 }}" min="-60" max="120"></td>
+  <td><input type="number" class="form-control form-control-sm text-end" name="item_duration" value="{{ it.duration_days or 1 }}" min="1" max="120"></td>
+  <td><input class="form-control form-control-sm" name="item_desc" value="{{ it.description or '' }}" placeholder="설명(선택)"></td>
+  <td class="text-nowrap">
+    <button type="button" class="btn btn-sm btn-outline-secondary py-0 js-up" title="위로"><i class="bi bi-arrow-up"></i></button>
+    <button type="button" class="btn btn-sm btn-outline-danger py-0 js-del" title="삭제"><i class="bi bi-x-lg"></i></button>
+  </td>
+</tr>
+{%- endmacro %}
+{% block content %}
+<nav class="small mb-2"><a href="{{ url_for('templates_mgmt.list_templates') }}"><i class="bi bi-chevron-left"></i> 템플릿 목록</a></nav>
+<h1 class="h4 fw-bold mb-3">{{ '템플릿 수정' if tpl else '새 템플릿' }}</h1>
+<form method="post" class="card"><div class="card-body">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="row g-3 mb-3">
+    <div class="col-md-6"><label class="form-label">템플릿명 *</label><input class="form-control" name="name" value="{{ name }}" required></div>
+    <div class="col-md-3"><label class="form-label">대상</label>
+      <select class="form-select" name="target_type">{% for t in targets %}<option {% if target_type == t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+  </div>
+  <p class="small text-body-secondary mb-2"><b>시작 일차</b>: 1 = 입사일, 2 = 입사 다음 날, −7 = 입사 7일 전(프리보딩). 0은 쓸 수 없습니다. 업무명이 빈 행은 저장되지 않습니다.</p>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle" id="items">
+      <thead><tr><th style="width:130px">구간</th><th>업무명</th><th style="width:110px">담당</th><th style="width:100px">시작 일차</th><th style="width:90px">기간(일)</th><th>설명</th><th style="width:80px"></th></tr></thead>
+      <tbody>
+        {% for it in items %}{{ item_row(it) }}{% endfor %}
+        {% if not items %}{{ item_row({'phase': '첫 주', 'owner_role': '입사자', 'start_offset': 1, 'duration_days': 1}) }}{% endif %}
+      </tbody>
+    </table>
+  </div>
+  <button type="button" class="btn btn-sm btn-outline-primary" id="addRow"><i class="bi bi-plus-lg"></i> 업무 행 추가</button>
+  <template id="rowTpl">{{ item_row({'phase': '첫 주', 'owner_role': '입사자', 'start_offset': 1, 'duration_days': 1}) }}</template>
+</div>
+<div class="card-footer d-flex justify-content-between">
+  <a class="btn btn-outline-secondary" href="{{ url_for('templates_mgmt.list_templates') }}">취소</a>
+  <button class="btn btn-primary"><i class="bi bi-check-lg"></i> 저장</button>
+</div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+  const body = document.querySelector('#items tbody');
+  document.getElementById('addRow').addEventListener('click', () => {
+    body.appendChild(document.getElementById('rowTpl').content.cloneNode(true));
+  });
+  body.addEventListener('click', (ev) => {
+    const row = ev.target.closest('tr');
+    if (ev.target.closest('.js-del')) {
+      if (body.rows.length > 1) row.remove(); else row.querySelectorAll('input[name=item_title]').forEach(i => i.value = '');
+    } else if (ev.target.closest('.js-up') && row.previousElementSibling) {
+      body.insertBefore(row, row.previousElementSibling);
+    }
+  });
+</script>
+{% endblock %}

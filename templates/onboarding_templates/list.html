@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import phase_chip %}
+{% block title %}온보딩 템플릿{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-3">
+  <div>
+    <h1 class="h4 fw-bold mb-1">온보딩 템플릿</h1>
+    <p class="text-body-secondary small mb-0">업무 일정은 입사일 기준 상대 일차로 저장됩니다. 직원에게 적용하면 실제 날짜로 바뀝니다.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('templates_mgmt.new_template') }}"><i class="bi bi-plus-lg"></i> 새 템플릿</a>
+</div>
+<div class="row g-3">
+{% for t in templates %}
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold">{{ t.name }} <span class="badge text-bg-light">{{ t.target_type }}</span></span>
+        <div class="d-flex gap-1">
+          <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('templates_mgmt.edit_template', tpl_id=t.id) }}"><i class="bi bi-pencil"></i> 수정</a>
+          <form method="post" action="{{ url_for('templates_mgmt.delete_template', tpl_id=t.id) }}" data-confirm="'{{ t.name }}' 템플릿을 삭제할까요? 이미 생성된 직원 업무는 남습니다.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+          </form>
+        </div>
+      </div>
+      <div class="table-responsive" style="max-height: 340px">
+        <table class="table table-sm mb-0 align-middle">
+          <thead><tr><th>구간</th><th>업무</th><th>담당</th><th class="text-end">시작</th><th class="text-end">기간</th></tr></thead>
+          <tbody>
+          {% for it in t.items %}
+            <tr><td>{{ phase_chip(it.phase) }}</td><td>{{ it.title }}</td><td>{{ it.owner_role }}</td>
+              <td class="text-end tabular">{{ 'D' ~ it.start_offset if it.start_offset < 0 else it.start_offset ~ '일차' }}</td>
+              <td class="text-end tabular">{{ it.duration_days }}일</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% else %}
+  <div class="col-12 text-center text-body-secondary py-5">등록된 템플릿이 없습니다.</div>
+{% endfor %}
+</div>
+{% endblock %}

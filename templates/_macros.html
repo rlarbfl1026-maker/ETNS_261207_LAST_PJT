@@ -1,0 +1,27 @@
+{% macro status_badge(emp) -%}
+  <span class="badge status-{{ emp.status_key }}">{{ emp.onboarding_status }}</span>
+  {%- if emp.needs_attention %} <span class="badge status-attention" title="진행률이 경과 비율보다 20%p 이상 낮습니다"><i class="bi bi-exclamation-triangle-fill"></i> 관심 필요</span>{% endif %}
+{%- endmacro %}
+
+{% macro task_status_badge(task) -%}
+  {% set s = task.display_status %}
+  <span class="badge task-{{ {'대기':'wait','진행중':'doing','완료':'done','지연':'late'}[s] }}">{{ s }}</span>
+{%- endmacro %}
+
+{% macro phase_chip(name) -%}
+  <span class="phase-chip phase-{{ PHASE_CLASS.get(name, 'done') }}">{{ name }}</span>
+{%- endmacro %}
+
+{% macro progress_bar(value, expected=None) -%}
+  <div class="d-flex align-items-center gap-2">
+    <div class="progress flex-grow-1 position-relative" style="height:8px; min-width:80px">
+      <div class="progress-bar" style="width: {{ value }}%"></div>
+      {% if expected is not none %}<span class="expected-mark" style="left: {{ expected }}%" title="경과 기준 {{ expected }}%"></span>{% endif %}
+    </div>
+    <span class="small tabular">{{ value }}%</span>
+  </div>
+{%- endmacro %}
+
+{% macro csrf() -%}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}

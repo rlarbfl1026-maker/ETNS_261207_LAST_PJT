@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "first90",
+      "runtimeExecutable": "C:\\Users\\SEC\\Desktop\\12345\\.venv\\Scripts\\python.exe",
+      "runtimeArgs": ["app.py"],
+      "port": 5000
+    }
+  ]
+}

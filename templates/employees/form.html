@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}{{ '직원 수정' if emp.id else '직원 등록' }}{% endblock %}
+{% macro val(field, default='') -%}{{ form.get(field) if form.get(field) is not none else default }}{%- endmacro %}
+{% block content %}
+<div class="mb-3">
+  <h1 class="h4 fw-bold mb-1">{{ '직원 정보 수정' if emp.id else '직원 등록' }}</h1>
+  <p class="text-body-secondary small mb-0">* 표시는 필수 입력입니다.</p>
+</div>
+<form method="post" class="card"><div class="card-body">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="row g-3">
+    <div class="col-md-3"><label class="form-label">사번 *</label>
+      <input class="form-control" name="emp_no" required value="{{ val('emp_no', emp.emp_no or '') }}"></div>
+    <div class="col-md-3"><label class="form-label">이름 *</label>
+      <input class="form-control" name="name" required value="{{ val('name', emp.name or '') }}"></div>
+    <div class="col-md-3"><label class="form-label">부서 *</label>
+      {% set cur_dept = val('department_id', emp.department_id or '')|string %}
+      <select class="form-select" name="department_id" required>
+        <option value="">선택</option>
+        {% for d in departments %}<option value="{{ d.id }}" {% if cur_dept == d.id|string %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
+      </select></div>
+    <div class="col-md-3"><label class="form-label">입사일 *</label>
+      <input type="date" class="form-control" name="hire_date" required value="{{ val('hire_date', emp.hire_date|ymd) }}"></div>
+
+    <div class="col-md-3"><label class="form-label">직급</label>
+      <input class="form-control" name="position" value="{{ val('position', emp.position or '') }}"></div>
+    <div class="col-md-3"><label class="form-label">직무</label>
+      <input class="form-control" name="job_title" value="{{ val('job_title', emp.job_title or '') }}"></div>
+    <div class="col-md-3"><label class="form-label">입사 유형</label>
+      {% set cur_type = val('hire_type', emp.hire_type or '신입') %}
+      <select class="form-select" name="hire_type">
+        {% for h in hire_types %}<option {% if cur_type == h %}selected{% endif %}>{{ h }}</option>{% endfor %}
+      </select></div>
+    <div class="col-md-3"></div>
+
+    <div class="col-md-3"><label class="form-label">이메일</label>
+      <input type="email" class="form-control" name="email" value="{{ val('email', emp.email or '') }}"></div>
+    <div class="col-md-3"><label class="form-label">연락처</label>
+      <input class="form-control" name="phone" value="{{ val('phone', emp.phone or '') }}" placeholder="010-0000-0000"></div>
+    <div class="col-md-3"><label class="form-label">담당 팀장</label>
+      {% set cur_mgr = val('manager_id', emp.manager_id or '')|string %}
+      <select class="form-select" name="manager_id">
+        <option value="">없음</option>
+        {% for p in people %}<option value="{{ p.id }}" {% if cur_mgr == p.id|string %}selected{% endif %}>{{ p.name }} ({{ p.department.name if p.department else '-' }})</option>{% endfor %}
+      </select></div>
+    <div class="col-md-3"><label class="form-label">버디(멘토)</label>
+      {% set cur_buddy = val('buddy_id', emp.buddy_id or '')|string %}
+      <select class="form-select" name="buddy_id">
+        <option value="">없음</option>
+        {% for p in people %}<option value="{{ p.id }}" {% if cur_buddy == p.id|string %}selected{% endif %}>{{ p.name }} ({{ p.department.name if p.department else '-' }})</option>{% endfor %}
+      </select></div>
+
+    <div class="col-12"><label class="form-label">메모</label>
+      <textarea class="form-control" name="memo" rows="2">{{ val('memo', emp.memo or '') }}</textarea></div>
+
+    {% if not emp.id %}
+    <div class="col-12">
+      <div class="template-box">
+        <label class="form-label fw-semibold mb-1"><i class="bi bi-magic"></i> 온보딩 템플릿 적용</label>
+        <p class="small text-body-secondary mb-2">선택하면 템플릿의 업무가 입사일 기준 날짜로 자동 생성됩니다.</p>
+        {% set cur_tpl = val('template_id', templates[0].id if templates else '')|string %}
+        <select class="form-select" name="template_id" style="max-width: 360px">
+          <option value="">적용 안 함</option>
+          {% for t in templates %}<option value="{{ t.id }}" {% if cur_tpl == t.id|string %}selected{% endif %}>{{ t.name }} ({{ t.target_type }} · {{ t.items|length }}개 업무)</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+<div class="card-footer d-flex justify-content-between">
+  <a class="btn btn-outline-secondary" href="{{ url_for('employees.detail', emp_id=emp.id) if emp.id else url_for('employees.list_employees') }}">취소</a>
+  <button class="btn btn-primary"><i class="bi bi-check-lg"></i> 저장</button>
+</div>
+</form>
+{% endblock %}

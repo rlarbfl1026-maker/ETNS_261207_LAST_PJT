@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}부서 관리{% endblock %}
+{% block content %}
+<h1 class="h4 fw-bold mb-3">부서 관리</h1>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card">
+      <ul class="list-group list-group-flush">
+      {% for d in departments %}
+        <li class="list-group-item">
+          <div class="d-flex gap-2 align-items-center">
+            <form method="post" class="d-flex gap-2 flex-grow-1">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="dept_id" value="{{ d.id }}">
+              <input class="form-control form-control-sm" name="name" value="{{ d.name }}" required>
+              <span class="small text-body-secondary text-nowrap align-self-center">{{ d.employees|length }}명</span>
+              <button class="btn btn-sm btn-outline-primary text-nowrap">이름 변경</button>
+            </form>
+            <form method="post" action="{{ url_for('employees.delete_department', dept_id=d.id) }}" data-confirm="'{{ d.name }}' 부서를 삭제할까요?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm btn-outline-danger" {% if d.employees %}disabled title="소속 직원이 있어 삭제할 수 없습니다"{% endif %}><i class="bi bi-trash"></i></button>
+            </form>
+          </div>
+        </li>
+      {% else %}
+        <li class="list-group-item text-body-secondary">등록된 부서가 없습니다.</li>
+      {% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <form method="post" class="card"><div class="card-body">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="form-label fw-semibold">새 부서 추가</label>
+      <div class="d-flex gap-2">
+        <input class="form-control" name="name" placeholder="부서명" required>
+        <button class="btn btn-primary text-nowrap">추가</button>
+      </div>
+    </div></form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}로그인{% endblock %}
+{% block main_class %}login-wrap{% endblock %}
+{% block content %}
+<div class="login-card card shadow-sm">
+  <div class="card-body p-4 p-md-5">
+    <div class="text-center mb-4">
+      <div class="brand-mark brand-mark-lg mx-auto mb-3">90</div>
+      <h1 class="h4 fw-bold mb-1">퍼스트90</h1>
+      <p class="text-body-secondary small mb-0">입사 첫 90일 온보딩 동반자</p>
+    </div>
+    {% if error %}<div class="alert alert-danger py-2 small" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" autocomplete="off">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="password" class="form-label small">비밀번호</label>
+      <input type="password" class="form-control form-control-lg mb-3" id="password" name="password" required autofocus>
+      <button class="btn btn-primary btn-lg w-100">로그인</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

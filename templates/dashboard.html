@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, task_status_badge, phase_chip, progress_bar %}
+{% block title %}대시보드{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-3">
+  <div>
+    <h1 class="h4 fw-bold mb-1">온보딩 현황</h1>
+    <p class="text-body-secondary small mb-0">입사일 기준 90일 이내 직원의 진행 상황을 한눈에 봅니다.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('employees.new_employee') }}"><i class="bi bi-person-plus"></i> 직원 등록</a>
+</div>
+
+<div class="row g-3 mb-4">
+  {% set cards = [
+    ('전체 인원', counts['all'], 'all', 'bi-people', 'stat-all'),
+    ('입사 예정', counts['upcoming'], 'upcoming', 'bi-calendar-plus', 'stat-upcoming'),
+    ('90일 이내', counts['within90'], 'within90', 'bi-hourglass-split', 'stat-within'),
+    ('90일 이후', counts['after90'], 'after90', 'bi-check2-circle', 'stat-after'),
+  ] %}
+  {% for label, value, key, icon, cls in cards %}
+  <div class="col-6 col-lg">
+    <a class="stat-card {{ cls }}" href="{{ url_for('employees.list_employees', status=key) }}">
+      <div class="stat-label"><i class="bi {{ icon }}"></i> {{ label }}</div>
+      <div class="stat-value">{{ value }}<span class="stat-unit">명</span></div>
+    </a>
+  </div>
+  {% endfor %}
+  <div class="col-6 col-lg">
+    <a class="stat-card stat-attention" href="#attention">
+      <div class="stat-label"><i class="bi bi-exclamation-triangle"></i> 관심 필요</div>
+      <div class="stat-value">{{ counts['attention'] }}<span class="stat-unit">명</span></div>
+    </a>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-calendar-week"></i> 이번 주 마감 업무 <span class="badge text-bg-light">{{ due_this_week|length }}</span></div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead><tr><th>마감일</th><th>직원</th><th>업무</th><th>담당</th><th>진행률</th></tr></thead>
+          <tbody>
+          {% for t in due_this_week %}
+            <tr>
+              <td class="tabular">{{ t.end_date|ymd }}</td>
+              <td><a href="{{ url_for('employees.detail', emp_id=t.employee.id) }}">{{ t.employee.name }}</a></td>
+              <td>{{ phase_chip(t.phase) }} <a href="{{ url_for('tasks.edit_task', task_id=t.id, next=request.path) }}">{{ t.title }}</a></td>
+              <td>{{ t.owner_role }}</td>
+              <td style="min-width:120px">{{ progress_bar(t.progress) }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="text-center text-body-secondary py-4">이번 주에 마감되는 업무가 없습니다.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-bar-chart"></i> 90일 이내 직원 구간 분포</div>
+      <div class="card-body">
+        {% for name, n in phase_dist.items() %}
+        <div class="dist-row">
+          <span class="dist-label">{{ phase_chip(name) }}</span>
+          <div class="dist-track"><div class="dist-bar phase-bg-{{ PHASE_CLASS[name] }}" style="width: {{ (n / max_phase * 100) if max_phase else 0 }}%"></div></div>
+          <span class="dist-value tabular">{{ n }}명</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header text-danger-emphasis"><i class="bi bi-alarm"></i> 지연 업무 <span class="badge text-bg-danger">{{ overdue|length }}</span></div>
+      <div class="table-responsive" style="max-height: 360px">
+        <table class="table table-sm align-middle mb-0">
+          <thead><tr><th>마감일</th><th>직원</th><th>업무</th><th>담당</th><th>지연</th><th></th></tr></thead>
+          <tbody>
+          {% for t in overdue %}
+            <tr>
+              <td class="tabular">{{ t.end_date|ymd }}</td>
+              <td><a href="{{ url_for('employees.detail', emp_id=t.employee.id) }}">{{ t.employee.name }}</a></td>
+              <td><a href="{{ url_for('tasks.edit_task', task_id=t.id, next=request.path) }}">{{ t.title }}</a></td>
+              <td>{{ t.owner_role }}</td>
+              <td class="text-danger tabular">{{ (today - t.end_date).days }}일</td>
+              <td>
+                <form method="post" action="{{ url_for('tasks.toggle_task', task_id=t.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <input type="hidden" name="next" value="{{ request.path }}">
+                  <button class="btn btn-sm btn-outline-success py-0" title="완료 처리"><i class="bi bi-check-lg"></i></button>
+                </form>
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6" class="text-center text-body-secondary py-4">지연된 업무가 없습니다.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card mb-3" id="attention">
+      <div class="card-header"><i class="bi bi-exclamation-triangle"></i> 관심 필요 직원</div>
+      <ul class="list-group list-group-flush">
+        {% for e in attention %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <div><a href="{{ url_for('employees.detail', emp_id=e.id) }}" class="fw-semibold">{{ e.name }}</a>
+            <span class="small text-body-secondary">{{ e.department.name if e.department }} · {{ e.day_label }}</span></div>
+          <span class="small">진행 {{ e.progress }}% / 기준 {{ e.expected_progress }}%</span>
+        </li>
+        {% else %}
+        <li class="list-group-item text-body-secondary small">관심이 필요한 직원이 없습니다.</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-header"><i class="bi bi-flag"></i> 곧 90일 도달 (D+80 이상)</div>
+      <ul class="list-group list-group-flush">
+        {% for e in near_90 %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <div><a href="{{ url_for('employees.detail', emp_id=e.id) }}" class="fw-semibold">{{ e.name }}</a>
+            <span class="small text-body-secondary">{{ e.department.name if e.department }}</span></div>
+          <span class="small">{{ e.day_label }} · 90일 {{ e.d90_date|ymd }} (남은 {{ e.days_remaining }}일)</span>
+        </li>
+        {% else %}
+        <li class="list-group-item text-body-secondary small">90일 도달이 임박한 직원이 없습니다.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

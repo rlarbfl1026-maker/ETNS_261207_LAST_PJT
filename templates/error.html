@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}오류 {{ code }}{% endblock %}
+{% block content %}
+<div class="text-center py-5">
+  <div class="display-4 fw-bold text-body-secondary">{{ code }}</div>
+  <p class="lead mt-3">{{ message }}</p>
+  <a class="btn btn-primary" href="{{ url_for('dashboard.index') }}">대시보드로</a>
+</div>
+{% endblock %}
