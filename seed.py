@@ -94,60 +94,65 @@ def seed(force: bool = False):
             if answer.strip().lower() != "y":
                 print("취소했습니다.")
                 return
-        db.drop_all()
-        db.create_all()
+        populate()
 
-        depts = {name: Department(name=name) for name in DEPARTMENTS}
-        db.session.add_all(depts.values())
 
-        tpl = OnboardingTemplate(name="신입 기본 90일", target_type="신입")
-        for i, (phase, title, owner, offset, dur) in enumerate(DEFAULT_TEMPLATE):
-            tpl.items.append(TemplateItem(phase=phase, title=title, owner_role=owner,
-                                          start_offset=offset, duration_days=dur, sort_order=i))
-        career = OnboardingTemplate(name="경력 기본 90일", target_type="경력")
-        for i, (phase, title, owner, offset, dur) in enumerate(CAREER_TEMPLATE):
-            career.items.append(TemplateItem(phase=phase, title=title, owner_role=owner,
-                                             start_offset=offset, duration_days=dur, sort_order=i))
-        db.session.add_all([tpl, career])
-        db.session.flush()
+def populate():
+    """모든 테이블을 다시 만들고 샘플 데이터를 넣는다. 앱 컨텍스트 안에서 호출해야 한다."""
+    db.drop_all()
+    db.create_all()
 
-        t = today()
-        people = {}
-        for emp_no, name, dept, pos, job, htype, offset, _mode in EMPLOYEES:
-            e = Employee(emp_no=emp_no, name=name, department=depts[dept], position=pos,
-                         job_title=job, hire_type=htype, hire_date=t + timedelta(days=offset),
-                         email=f"{emp_no.lower()}@example.com", phone="010-0000-0000")
-            db.session.add(e)
-            people[name] = e
-        db.session.flush()
+    depts = {name: Department(name=name) for name in DEPARTMENTS}
+    db.session.add_all(depts.values())
 
-        leaders = {"인사팀": "김지현", "개발팀": "이도윤", "마케팅팀": "최서연",
-                   "영업팀": "김지현", "경영지원팀": "김지현"}
-        buddies = {"개발팀": "정하준", "마케팅팀": "한유나"}
-        for emp_no, name, dept, pos, job, htype, offset, mode in EMPLOYEES:
-            e = people[name]
-            if pos != "팀장":
-                e.manager = people[leaders[dept]]
-                if dept in buddies and buddies[dept] != name:
-                    e.buddy = people[buddies[dept]]
-            if offset > -91:  # 90일 이내 + 입사 예정 직원에게 템플릿 적용
-                apply_template(e, career if htype == "경력" else tpl)
-        db.session.flush()
+    tpl = OnboardingTemplate(name="신입 기본 90일", target_type="신입")
+    for i, (phase, title, owner, offset, dur) in enumerate(DEFAULT_TEMPLATE):
+        tpl.items.append(TemplateItem(phase=phase, title=title, owner_role=owner,
+                                      start_offset=offset, duration_days=dur, sort_order=i))
+    career = OnboardingTemplate(name="경력 기본 90일", target_type="경력")
+    for i, (phase, title, owner, offset, dur) in enumerate(CAREER_TEMPLATE):
+        career.items.append(TemplateItem(phase=phase, title=title, owner_role=owner,
+                                         start_offset=offset, duration_days=dur, sort_order=i))
+    db.session.add_all([tpl, career])
+    db.session.flush()
 
-        for emp_no, name, *_rest, mode in EMPLOYEES:
-            if mode:
-                mark_progress(people[name], mode)
+    t = today()
+    people = {}
+    for emp_no, name, dept, pos, job, htype, offset, _mode in EMPLOYEES:
+        e = Employee(emp_no=emp_no, name=name, department=depts[dept], position=pos,
+                     job_title=job, hire_type=htype, hire_date=t + timedelta(days=offset),
+                     email=f"{emp_no.lower()}@example.com", phone="010-0000-0000")
+        db.session.add(e)
+        people[name] = e
+    db.session.flush()
 
-        # 선행 관계 예시: '핵심 업무 학습' 은 '역할·기대 결과 합의 1:1' 이후
-        for e in people.values():
-            by_title = {task.title: task for task in e.tasks}
-            if "핵심 업무 학습" in by_title and "역할·기대 결과 합의 1:1" in by_title:
-                by_title["핵심 업무 학습"].depends_on = by_title["역할·기대 결과 합의 1:1"]
-            if "수습 평가·90일 면담" in by_title and "자기 회고 작성" in by_title:
-                by_title["수습 평가·90일 면담"].depends_on = by_title["자기 회고 작성"]
+    leaders = {"인사팀": "김지현", "개발팀": "이도윤", "마케팅팀": "최서연",
+               "영업팀": "김지현", "경영지원팀": "김지현"}
+    buddies = {"개발팀": "정하준", "마케팅팀": "한유나"}
+    for emp_no, name, dept, pos, job, htype, offset, mode in EMPLOYEES:
+        e = people[name]
+        if pos != "팀장":
+            e.manager = people[leaders[dept]]
+            if dept in buddies and buddies[dept] != name:
+                e.buddy = people[buddies[dept]]
+        if offset > -91:  # 90일 이내 + 입사 예정 직원에게 템플릿 적용
+            apply_template(e, career if htype == "경력" else tpl)
+    db.session.flush()
 
-        db.session.commit()
-        print(f"초기 데이터 생성 완료: 부서 {len(depts)}개, 템플릿 2개, 직원 {len(people)}명")
+    for emp_no, name, *_rest, mode in EMPLOYEES:
+        if mode:
+            mark_progress(people[name], mode)
+
+    # 선행 관계 예시: '핵심 업무 학습' 은 '역할·기대 결과 합의 1:1' 이후
+    for e in people.values():
+        by_title = {task.title: task for task in e.tasks}
+        if "핵심 업무 학습" in by_title and "역할·기대 결과 합의 1:1" in by_title:
+            by_title["핵심 업무 학습"].depends_on = by_title["역할·기대 결과 합의 1:1"]
+        if "수습 평가·90일 면담" in by_title and "자기 회고 작성" in by_title:
+            by_title["수습 평가·90일 면담"].depends_on = by_title["자기 회고 작성"]
+
+    db.session.commit()
+    print(f"초기 데이터 생성 완료: 부서 {len(depts)}개, 템플릿 2개, 직원 {len(people)}명")
 
 
 if __name__ == "__main__":

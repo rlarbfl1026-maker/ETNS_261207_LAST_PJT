@@ -1,5 +1,6 @@
 """입사 첫 90일 온보딩 동반자 「퍼스트90」 — 실행: python app.py"""
 import hmac
+import os
 
 from flask import Flask, abort, jsonify, redirect, render_template, request, session, url_for
 
@@ -87,8 +88,23 @@ def create_app() -> Flask:
     return app
 
 
-if __name__ == "__main__":
-    import os
+def seed_demo_data(flask_app: Flask) -> None:
+    """Vercel 배포용 데모 모드: 임시 DB가 비어 있으면 샘플 데이터를 채운다."""
+    with flask_app.app_context():
+        from models import Employee
 
+        if Employee.query.first() is None:
+            from seed import populate
+
+            populate()
+
+
+# Vercel 은 모듈 수준의 `app` 객체를 진입점으로 쓴다.
+app = create_app()
+if os.environ.get("VERCEL"):
+    seed_demo_data(app)
+
+
+if __name__ == "__main__":
     # 포트가 이미 쓰이고 있으면 환경변수 PORT 로 바꿔 실행 (예: $env:PORT=5050)
-    create_app().run(host="127.0.0.1", port=int(os.environ.get("PORT", 5000)), debug=True)
+    app.run(host="127.0.0.1", port=int(os.environ.get("PORT", 5000)), debug=True)

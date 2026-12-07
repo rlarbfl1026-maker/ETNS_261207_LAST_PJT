@@ -7,8 +7,10 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent
-INSTANCE_DIR = BASE_DIR / "instance"
-INSTANCE_DIR.mkdir(exist_ok=True)
+# Vercel 서버는 /tmp 에만 쓸 수 있다 (서버가 새로 뜨면 사라지는 임시 공간).
+ON_VERCEL = bool(os.environ.get("VERCEL"))
+INSTANCE_DIR = Path("/tmp/instance") if ON_VERCEL else BASE_DIR / "instance"
+INSTANCE_DIR.mkdir(parents=True, exist_ok=True)
 
 load_dotenv(BASE_DIR / ".env")
 

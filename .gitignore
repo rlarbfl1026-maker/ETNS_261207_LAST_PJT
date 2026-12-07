@@ -11,3 +11,8 @@ instance/
 # OS
 Thumbs.db
 .DS_Store
+
+# Vercel (배포 설정·비밀값)
+.vercel/
+.env*
+!.env.example
