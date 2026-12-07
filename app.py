@@ -101,7 +101,8 @@ def seed_demo_data(flask_app: Flask) -> None:
 
 # Vercel 은 모듈 수준의 `app` 객체를 진입점으로 쓴다.
 app = create_app()
-if os.environ.get("VERCEL"):
+# 외부 DB(Supabase)가 없을 때만 Vercel 임시 DB 에 샘플 데이터를 채운다.
+if os.environ.get("VERCEL") and not os.environ.get("DATABASE_URL"):
     seed_demo_data(app)
 
 

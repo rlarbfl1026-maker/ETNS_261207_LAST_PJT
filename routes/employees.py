@@ -38,7 +38,8 @@ def filtered_query(status: str, dept_id, q: str):
         query = query.filter(Employee.department_id == dept_id)
     if q:
         like = f"%{q}%"
-        query = query.filter(or_(Employee.name.like(like), Employee.emp_no.like(like)))
+        # ilike: SQLite·Postgres 모두 대소문자 구분 없이 검색
+        query = query.filter(or_(Employee.name.ilike(like), Employee.emp_no.ilike(like)))
     if status in STATUS_LABELS:
         query = status_filter(query, status)
     return query

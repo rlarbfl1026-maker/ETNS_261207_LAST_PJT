@@ -7,3 +7,5 @@ tests
 .claude
 *.docx
 .env.local
+.env.supabase
+supabase

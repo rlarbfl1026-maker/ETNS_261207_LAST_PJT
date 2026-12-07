@@ -1,4 +1,5 @@
 """SQLAlchemy 모델과 온보딩 계산 규칙."""
+import sqlite3
 from datetime import date, datetime, timedelta
 
 from flask_sqlalchemy import SQLAlchemy
@@ -37,6 +38,9 @@ STATUS_LABELS = {
 
 @event.listens_for(Engine, "connect")
 def _enable_sqlite_fk(dbapi_conn, _record):
+    # SQLite 전용 설정 (Postgres 는 외래키가 항상 켜져 있음)
+    if not isinstance(dbapi_conn, sqlite3.Connection):
+        return
     cur = dbapi_conn.cursor()
     cur.execute("PRAGMA foreign_keys=ON")
     cur.close()
